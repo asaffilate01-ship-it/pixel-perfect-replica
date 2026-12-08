@@ -13,9 +13,7 @@ type StartInput = {
   context: Record<string, unknown>;
   sourceRefs?: string[];
   serviceKey?:
-    | "domureva.funding-intelligence"
-    | "omniqora.vacancy-scout"
-    | "omniqora.property-intelligence";
+    "domureva.funding-intelligence" | "omniqora.vacancy-scout" | "omniqora.property-intelligence";
 };
 
 function config() {
@@ -108,10 +106,7 @@ export class OmniqoraPropertyAdapter {
     }
   }
 
-  async get(
-    tenantId: string,
-    runId: string,
-  ): Promise<AdapterResult<Record<string, unknown>>> {
+  async get(tenantId: string, runId: string): Promise<AdapterResult<Record<string, unknown>>> {
     try {
       const data = await post({
         operation: "run.get",
