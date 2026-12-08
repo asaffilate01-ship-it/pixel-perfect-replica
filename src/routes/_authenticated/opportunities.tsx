@@ -45,6 +45,123 @@ function routeLabel(value: string) {
   return ROUTES[value] ?? value.replace(/_/g, " ");
 }
 
+// Official reference links checked 8 December 2026. Not live feeds or verified listings.
+const DISCOVERY_SOURCES = [
+  {
+    "title": "England empty homes statistics",
+    "href": "https://www.gov.uk/government/statistics/council-taxbase-2026-in-england/local-authority-council-taxbase-in-england-2026",
+    "category": "Discovery",
+    "description": "Council-level research, not individual addresses."
+  },
+  {
+    "title": "LGA empty homes hub",
+    "href": "https://www.local.gov.uk/empty-homes-hub",
+    "category": "Council",
+    "description": "Council strategies and officer resources."
+  },
+  {
+    "title": "Luton empty homes officers",
+    "href": "https://www.luton.gov.uk/housing/private-tenants-homeowners-landlords/owning-empty-home/report-empty-home",
+    "category": "Council",
+    "description": "Official local assistance and reporting."
+  },
+  {
+    "title": "St Albans empty homes review",
+    "href": "https://www.stalbans.gov.uk/empty-homes-review",
+    "category": "Council",
+    "description": "Council review information, not a lead list."
+  },
+  {
+    "title": "HM Land Registry",
+    "href": "https://www.gov.uk/search-property-information-land-registry",
+    "category": "Due diligence",
+    "description": "England and Wales title checks; fees and access conditions apply."
+  },
+  {
+    "title": "Planning Data",
+    "href": "https://www.planning.data.gov.uk/docs",
+    "category": "Due diligence",
+    "description": "England planning constraints and dataset coverage."
+  },
+  {
+    "title": "Warm Homes Local Grant",
+    "href": "https://www.gov.uk/apply-warm-homes-local-grant",
+    "category": "Funding",
+    "description": "England household eligibility; not a general vacancy grant."
+  },
+  {
+    "title": "Wales empty homes grant",
+    "href": "https://www.gov.wales/apply-empty-homes-grant",
+    "category": "Funding",
+    "description": "Check council participation, occupancy and contribution conditions."
+  },
+  {
+    "title": "Wales empty homes loan",
+    "href": "https://www.gov.wales/apply-empty-homes-loan",
+    "category": "Funding",
+    "description": "Check authority loan, security and repayment conditions."
+  },
+  {
+    "title": "Scotland empty homes",
+    "href": "https://www.gov.scot/policies/more-homes/empty-homes/",
+    "category": "Funding",
+    "description": "Council and empty homes assistance."
+  },
+  {
+    "title": "Contracts Finder",
+    "href": "https://www.contractsfinder.service.gov.uk/Search",
+    "category": "Procurement",
+    "description": "Public procurement opportunities and procedures."
+  },
+  {
+    "title": "HMRC empty homes VAT",
+    "href": "https://www.gov.uk/hmrc-internal-manuals/vat-construction/vconst07100",
+    "category": "Due diligence",
+    "description": "Check qualifying works and evidence; not a grant."
+  }
+] as const;
+
+function DiscoverySources() {
+  const [category, setCategory] = useState("all");
+  const sources = DISCOVERY_SOURCES.filter((source) => category === "all" || source.category === category);
+  return (
+    <details className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <summary className="cursor-pointer font-display text-lg font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring">
+        Find properties, funding and council contacts
+      </summary>
+      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+        Research a lead before opening a case. These are reference links, not connected feeds or verified listings. Confirm current rules with the administering authority. Do not publish vacant addresses or contact owners without a lawful basis.
+      </p>
+      <div className="mt-4 max-w-xs">
+        <Label htmlFor="source-category" className="mb-2 block text-xs font-semibold text-muted-foreground">Source type</Label>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger id="source-category" className="h-11 w-full rounded-xl"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sources</SelectItem>
+            {[...new Set(DISCOVERY_SOURCES.map((source) => source.category))].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {sources.map((source) => (
+          <li key={source.href} className="rounded-xl border border-border p-4">
+            <p className="text-xs font-semibold text-muted-foreground">{source.category}</p>
+            <a href={source.href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+              {source.title} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <p className="text-sm leading-5 text-muted-foreground">{source.description}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Button asChild className="rounded-full"><Link to="/properties/new">Register a researched property</Link></Button>
+        <p className="text-xs text-muted-foreground">Links reviewed 8 December 2026. Northern Ireland sources require separate review.</p>
+      </div>
+    </details>
+  );
+}
+
 function OpportunitiesPage() {
   const [query, setQuery] = useState("");
   const [route, setRoute] = useState("all");
@@ -94,6 +211,8 @@ function OpportunitiesPage() {
           Opportunity scores are decision-support signals. Confirm ownership, consent, funding rules and source provenance before contacting providers or acting on a recommendation.
         </p>
       </div>
+
+      <DiscoverySources />
 
       <section className="mt-6 overflow-hidden rounded-3xl border border-border bg-card shadow-card" aria-label="Provider opportunity directory">
         <div className="grid gap-4 border-b border-border p-5 md:grid-cols-[minmax(0,1fr)_240px] md:items-end md:p-6">
