@@ -18,6 +18,9 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - run: bun test
       - run: bun run build
+      - name: Lint guide and calculator
+        run: bunx eslint --rule 'prettier/prettier: off' src/routes/regeneration.tsx src/lib/domureva/funding/feasibility.ts src/components/workspace/WorkspaceNav.tsx
       - name: Lint property-network integration changes
         run: bunx eslint src/lib/domureva/integrations/gabley.ts src/lib/domureva/integrations/omniqora.ts src/lib/domureva/integrations/propertyNetwork.ts
