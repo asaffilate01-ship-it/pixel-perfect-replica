@@ -73,6 +73,6 @@ export async function startRegenerationIntelligence(input: {
     serviceKey: "domureva.funding-intelligence",
     goal: "Assess the supplied property case against reviewed regeneration/funding evidence. Identify missing facts and conflicts. Do not claim eligibility where a scheme rule or source is unreviewed; the administering authority makes the final decision.",
     context: input.propertyFacts,
-    sourceRefs: input.sourceRefs,
+    ...(input.sourceRefs ? { sourceRefs: input.sourceRefs } : {}),
   });
 }

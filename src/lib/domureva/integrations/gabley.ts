@@ -1,5 +1,6 @@
 import { AdapterResult, IntegrationAdapter } from "./base";
 import { signedPost } from "./http";
+import { assessmentSchema, matchingAssessmentReceipt } from "./gabley-contract";
 
 export type GableyFundingAssessment = {
   operation: "funding.assessment";
@@ -74,8 +75,12 @@ export class GableyAdapter extends IntegrationAdapter {
     }
 
     try {
-      const data = await signedPost(base, "/api/integrations/domureva", token, payload);
-      return { ok: true, data: data as GableyPushResponse };
+      const validated = assessmentSchema.parse(payload);
+      const data = await signedPost(base, "/api/integrations/domureva", token, validated);
+      if (!matchingAssessmentReceipt(data, payload)) {
+        return { ok: false, error: "Gabley returned an invalid assessment receipt" };
+      }
+      return { ok: true, data };
     } catch (error) {
       return {
         ok: false,

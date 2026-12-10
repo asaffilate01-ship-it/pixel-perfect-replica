@@ -1,0 +1,19 @@
+{
+  "name": "DOMUREVA — Find, Fund, Restore",
+  "short_name": "DOMUREVA",
+  "id": "/regeneration",
+  "start_url": "/regeneration",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B364A",
+  "theme_color": "#0B364A",
+  "description": "Property regeneration guide and workspace",
+  "icons": [
+    {
+      "src": "/domureva-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
