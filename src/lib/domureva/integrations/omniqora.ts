@@ -46,13 +46,14 @@ async function post(body: Record<string, unknown>): Promise<unknown> {
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
+    redirect: "error",
   });
 
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message =
-      record(data) && typeof data.error === "string"
-        ? data.error
+      record(data) && typeof data["error"] === "string"
+        ? data["error"]
         : `Omniqora request refused (${response.status})`;
     throw new Error(message);
   }
@@ -83,19 +84,19 @@ export class OmniqoraPropertyAdapter {
         goal: input.goal,
         maxSteps: 8,
         inputVersion: "domureva.property-network.v1",
-        context: { caseRef: input.caseRef, ...input.context },
+        context: { ...input.context, caseRef: input.caseRef },
         sourceRefs: input.sourceRefs ?? [],
       });
 
-      if (!record(data) || typeof data.runId !== "string" || typeof data.status !== "string") {
+      if (!record(data) || typeof data["runId"] !== "string" || typeof data["status"] !== "string") {
         throw new Error("Invalid Omniqora run response");
       }
       return {
         ok: true,
         data: {
-          runId: data.runId,
-          status: data.status,
-          ...(typeof data.jobId === "string" ? { jobId: data.jobId } : {}),
+          runId: data["runId"],
+          status: data["status"],
+          ...(typeof data["jobId"] === "string" ? { jobId: data["jobId"] } : {}),
         },
       };
     } catch (error) {
