@@ -25,7 +25,8 @@ export type CaseAction =
   | "preview_pack"
   | "export_pack"
   | "send_message"
-  | "manage_tasks";
+  | "manage_tasks"
+  | "request_partner_services";
 
 const ACTION_ROLES: Record<CaseAction, readonly CaseRole[]> = {
   match_funding: ["owner", "council_officer", "housing_provider", "admin"],
@@ -42,6 +43,7 @@ const ACTION_ROLES: Record<CaseAction, readonly CaseRole[]> = {
   export_pack: ["owner", "housing_provider", "council_officer", "admin"],
   send_message: ["owner", "investor", "contractor", "surveyor", "housing_provider", "council_officer", "admin"],
   manage_tasks: ["owner", "housing_provider", "council_officer", "admin"],
+  request_partner_services: ["owner", "housing_provider", "council_officer", "admin"],
 };
 
 export function canPerformCaseAction(role: string, action: CaseAction): boolean {

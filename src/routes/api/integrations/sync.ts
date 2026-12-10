@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/integrations/sync")({
       POST: async ({ request }) => {
         try {
           const input = schema.parse(await request.json());
-          const { user, supabaseAdmin } = await requireCaseAction(request, input.caseId, "match_funding");
+          const { user, supabaseAdmin } = await requireCaseAction(request, input.caseId, "request_partner_services");
           const { data: job, error } = await supabaseAdmin
             .from("integration_jobs")
             .insert({

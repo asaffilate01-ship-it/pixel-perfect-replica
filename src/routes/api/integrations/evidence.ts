@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { errorResponse } from "@/lib/domureva/security/apiAuth.server";
-import { requireCaseAccess } from "@/lib/domureva/security/caseAccess.server";
+import { requireCaseAction } from "@/lib/domureva/security/caseAction.server";
 import { dokuveraLive } from "@/lib/domureva/integrations/dokuveraLive";
 
 const schema = z.object({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/integrations/evidence")({
         try {
           const body = schema.parse(await request.json());
 
-          const { user, supabaseAdmin } = await requireCaseAccess(request, body.caseId);
+          const { user, supabaseAdmin } = await requireCaseAction(request, body.caseId, "request_partner_services");
 
           const callbackUrl = `${new URL(request.url).origin}/api/public/integrations/dokuvera-webhook`;
           const requestId = crypto.randomUUID();

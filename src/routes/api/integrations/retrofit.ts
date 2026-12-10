@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/integrations/retrofit")({
       POST: async ({ request }) => {
         try {
           const body = schema.parse(await request.json());
-          const { record } = await requireCaseAction(request, body.caseId, "match_funding");
+          const { record } = await requireCaseAction(request, body.caseId, "request_partner_services");
 
           const result = await gableyRetrofitLive.requestAssessment({
             case_id: body.caseId,

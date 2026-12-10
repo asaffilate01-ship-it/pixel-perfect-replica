@@ -105,24 +105,24 @@ function ApplicationPackPage() {
   });
 
   const exportManifest = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, format }: { id: string; format: "json" | "html" }) => {
       const response = await authorisedRequest("/api/application-pack/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ caseId: id }),
+        body: JSON.stringify({ caseId: id, format }),
       });
       const content = await response.blob();
       const link = document.createElement("a");
       const url = URL.createObjectURL(content);
       link.href = url;
-      link.download = "domureva-" + id.slice(0, 8) + "-audit.json";
+      link.download = "domureva-" + id.slice(0, 8) + "-audit." + format;
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
-    onSuccess: () => toast.success("Audit manifest downloaded"),
-    onError: (error: Error) => toast.error("Could not download audit manifest", { description: error.message }),
+    onSuccess: () => toast.success("Private audit report downloaded"),
+    onError: (error: Error) => toast.error("Could not download audit report", { description: error.message }),
   });
 
   const upload = useMutation({
@@ -291,12 +291,15 @@ function ApplicationPackPage() {
               <Button
                 type="button"
                 disabled={exportManifest.isPending}
-                onClick={() => exportManifest.mutate(caseId)}
+                onClick={() => exportManifest.mutate({ id: caseId, format: "json" })}
                 className="mt-5 w-full rounded-full bg-amber text-amber-foreground hover:bg-amber/90"
               >
                 <Download className="mr-1 size-4" /> {exportManifest.isPending ? "Preparing export…" : "Download audit JSON"}
               </Button>
-              <p className="mt-3 text-xs text-navy-foreground/75">PDF pack assembly and authority submission are not yet available.</p>
+              <Button type="button" variant="outline" disabled={exportManifest.isPending} onClick={() => exportManifest.mutate({ id: caseId, format: "html" })} className="mt-3 w-full rounded-full bg-background text-foreground">
+                Download printable report
+              </Button>
+              <p className="mt-3 text-xs text-navy-foreground/75">Open the downloaded HTML report locally and use Print / Save as PDF. Evidence attachment assembly, direct PDF generation and authority submission are not yet available.</p>
             </section>
           </aside>
         </div>

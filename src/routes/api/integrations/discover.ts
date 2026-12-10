@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { errorResponse } from "@/lib/domureva/security/apiAuth.server";
-import { requireCaseAccess } from "@/lib/domureva/security/caseAccess.server";
+import { requireCaseAction } from "@/lib/domureva/security/caseAction.server";
 import { leadLensLive } from "@/lib/domureva/integrations/leadlensLive";
 
 const schema = z.object({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/integrations/discover")({
         try {
           const body = schema.parse(await request.json());
 
-          const { supabaseAdmin, property } = await requireCaseAccess(request, body.caseId);
+          const { property } = await requireCaseAction(request, body.caseId, "request_partner_services");
           const job = await leadLensLive.discover({
             case_id: body.caseId,
             postcode: property.postcode,
