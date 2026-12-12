@@ -6,7 +6,8 @@ import { Container, PageHeader } from "@/components/layout/PageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { partnerCatalogue, providerActivity } from "@/lib/domureva/integrations/catalogue";
 
 export const Route = createFileRoute("/_authenticated/admin/integrations")({
   head: () => ({
@@ -17,14 +18,6 @@ export const Route = createFileRoute("/_authenticated/admin/integrations")({
   }),
   component: IntegrationsPage,
 });
-
-const SYSTEMS = [
-  ["leadlens", "LeadLens"],
-  ["dokuvera", "Dokuvera"],
-  ["gabley_retrofit", "Gabley Retrofit"],
-  ["craftvaro", "Craftvaro"],
-  ["stripe", "Stripe"],
-] as const;
 
 type EventRow = {
   id: string;
@@ -60,11 +53,12 @@ type OperationalData = {
   note: string;
 };
 
-async function loadOperations(): Promise<OperationalData> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) throw new Error("Sign in again to access platform operations.");
+async function loadOperations(token: string, signal: AbortSignal): Promise<OperationalData> {
+  if (!token) throw new Error("Sign in again to access platform operations.");
   const response = await fetch("/api/admin/operations", {
-    headers: { Authorization: "Bearer " + session.access_token },
+    headers: { Authorization: "Bearer " + token },
+    cache: "no-store",
+    signal,
   });
   const payload = await response.json() as OperationalData & { error?: string };
   if (!response.ok) {
@@ -79,7 +73,14 @@ function readableDate(date: string | null) {
 }
 
 function IntegrationsPage() {
-  const query = useQuery({ queryKey: ["admin", "platform-operations"], queryFn: loadOperations });
+  const { session } = useAuth();
+  const query = useQuery({
+    queryKey: ["admin", "platform-operations", session?.user.id ?? "signed-out"],
+    queryFn: ({ signal }) => loadOperations(session?.access_token ?? "", signal),
+    enabled: Boolean(session?.access_token),
+    gcTime: 0,
+    refetchOnMount: "always",
+  });
   const events = query.data?.eventRecords ?? [];
   const jobs = query.data?.jobs ?? [];
   const failEvents = events.filter((row) => row.status === "failed");
@@ -95,7 +96,7 @@ function IntegrationsPage() {
           onClick={() => void query.refetch()}><RefreshCw className="size-4" /> Refresh records</Button>}
       />
 
-      {query.isLoading ? <div className="mt-7 grid gap-4 sm:grid-cols-3">
+      {query.isPending || !query.isFetchedAfterMount ? <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" />
       </div> : query.isError ? (
         <div className="mt-7 rounded-3xl border border-destructive/30 bg-card p-8" role="alert">
@@ -127,11 +128,8 @@ function IntegrationsPage() {
           <section className="mt-7" aria-labelledby="providers-heading">
             <h2 id="providers-heading" className="font-display text-xl font-semibold text-primary">Integration status by provider</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {SYSTEMS.map(([key, label]) => {
-                const relevant = events.filter((item) => item.provider === key);
-                const relatedJobs = jobs.filter((item) => item.integration === key);
-                const latest = relevant[0];
-                const failures = relevant.filter((item) => item.status === "failed").length;
+              {partnerCatalogue.map(({ id: key, label, stage, gate }) => {
+                const { latestEvent: latest, eventFailures: failures, jobCount, pendingJobs: pending } = providerActivity(key, events, jobs);
                 return (
                   <article key={key} className="rounded-3xl border border-border bg-card p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -139,10 +137,12 @@ function IntegrationsPage() {
                       {failures ? <Badge variant="destructive">{failures} failures</Badge> : <Badge variant="secondary">Not verified live</Badge>}
                     </div>
                     <dl className="mt-4 space-y-3 text-sm">
+                      <div><dt className="text-xs text-muted-foreground">Source stage (not deployed status)</dt><dd className="mt-1 font-semibold text-foreground">{stage}</dd></div>
                       <div><dt className="text-xs text-muted-foreground">Last recorded event</dt><dd className="mt-1 text-foreground">{readableDate(latest?.created_at ?? null)}</dd></div>
-                      <div><dt className="text-xs text-muted-foreground">Recorded jobs</dt><dd className="mt-1 tabular-nums text-foreground">{relatedJobs.length}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Recorded jobs</dt><dd className="mt-1 tabular-nums text-foreground">{jobCount} · {pending} pending</dd></div>
                       <div><dt className="text-xs text-muted-foreground">Most recent state</dt><dd className="mt-1 capitalize text-foreground">{latest?.status ?? "No activity recorded"}</dd></div>
                     </dl>
+                    <p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Next acceptance gate: {gate}</p>
                   </article>
                 );
               })}

@@ -1,0 +1,14 @@
+/* Reserve room for the fixed nav only when the shared workspace component is present. */
+.domureva-mobile-workspace-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 767.98px) {
+  body:has(.domureva-mobile-workspace-nav) {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html:has(.domureva-mobile-workspace-nav) {
+    scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}

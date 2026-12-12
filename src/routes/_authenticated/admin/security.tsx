@@ -6,7 +6,7 @@ import { Container, PageHeader } from "@/components/layout/PageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/admin/security")({
   head: () => ({
@@ -46,11 +46,12 @@ type SecurityData = {
   note: string;
 };
 
-async function loadSecurity(): Promise<SecurityData> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) throw new Error("Sign in again to review platform security.");
+async function loadSecurity(token: string, signal: AbortSignal): Promise<SecurityData> {
+  if (!token) throw new Error("Sign in again to review platform security.");
   const response = await fetch("/api/admin/security", {
-    headers: { Authorization: "Bearer " + session.access_token },
+    headers: { Authorization: "Bearer " + token },
+    cache: "no-store",
+    signal,
   });
   const payload = await response.json() as SecurityData & { error?: string };
   if (response.status === 403) throw new Error("Platform-operator access is required.");
@@ -66,7 +67,14 @@ function riskVariant(value: string): "destructive" | "secondary" {
 }
 
 function SecurityPage() {
-  const query = useQuery({ queryKey: ["admin", "platform-security"], queryFn: loadSecurity });
+  const { session } = useAuth();
+  const query = useQuery({
+    queryKey: ["admin", "platform-security", session?.user.id ?? "signed-out"],
+    queryFn: ({ signal }) => loadSecurity(session?.access_token ?? "", signal),
+    enabled: Boolean(session?.access_token),
+    gcTime: 0,
+    refetchOnMount: "always",
+  });
   const highRisk = (query.data?.risks ?? []).filter((risk) => ["high", "critical"].includes(risk.severity)).length;
 
   return (
@@ -79,7 +87,7 @@ function SecurityPage() {
           onClick={() => void query.refetch()}>Refresh records</Button>}
       />
 
-      {query.isLoading ? <div className="mt-7 grid gap-4 sm:grid-cols-3">
+      {query.isPending || !query.isFetchedAfterMount ? <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <Skeleton className="h-28 rounded-3xl" /><Skeleton className="h-28 rounded-3xl" /><Skeleton className="h-28 rounded-3xl" />
       </div> : query.isError ? (
         <div className="mt-7 rounded-3xl border border-destructive/30 bg-card p-8" role="alert">
