@@ -88,7 +88,11 @@ export class OmniqoraPropertyAdapter {
         sourceRefs: input.sourceRefs ?? [],
       });
 
-      if (!record(data) || typeof data["runId"] !== "string" || typeof data["status"] !== "string") {
+      if (
+        !record(data) ||
+        typeof data["runId"] !== "string" ||
+        typeof data["status"] !== "string"
+      ) {
         throw new Error("Invalid Omniqora run response");
       }
       return {
